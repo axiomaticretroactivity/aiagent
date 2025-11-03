@@ -9,13 +9,16 @@ def get_files_info(working_directory, directory="."):
     if not os.path.isdir(path):
         return f'Error: "{directory}" is not a directory'
     
-    path_contents = os.listdir(path)
-    report = ""
+    try:
+        path_contents = os.listdir(path)
+        report = ""
 
-    for item in path_contents:
-        item_path = os.path.join(path, item)
-        file_size = os.path.getsize(item_path)
-        is_dir = os.path.isdir(item_path)
-        report += f"- {item}: file_size={file_size} bytes, is_dir={is_dir}\n"
+        for item in path_contents:
+            item_path = os.path.join(path, item)
+            file_size = os.path.getsize(item_path)
+            is_dir = os.path.isdir(item_path)
+            report += f"- {item}: file_size={file_size} bytes, is_dir={is_dir}\n"
 
-    return report
+        return report[:-1]
+    except Exception as e:
+        return f"Error listing files: {e}"
