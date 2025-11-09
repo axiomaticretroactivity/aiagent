@@ -128,11 +128,6 @@ def main():
         except Exception as e:
             print(f"Error in generating content process: {e}")
 
-        print(f"Loop {loop}")
-        print(f"Length of messages: {len(messages)}")
-        print(f"Response contains function_calls: {bool(response.function_calls)}")
-        print(f"Response contains text: {bool(response.text)}")
-
         if response.text and not response.function_calls:
             print(response.text)
             for arg in sys.argv:
