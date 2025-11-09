@@ -101,31 +101,46 @@ available_functions = types.Tool(
 )
 
 def main():
-    response = client.models.generate_content(
-        model="gemini-2.0-flash-001", 
-        contents=messages,
-        config=types.GenerateContentConfig(
-            tools=[available_functions], system_instruction=system_prompt),
-    )
-    print(response.text)
+    for loop in range(20):
+        try:
+            response = client.models.generate_content(
+                model="gemini-2.0-flash-001", 
+                contents=messages,
+                config=types.GenerateContentConfig(
+                    tools=[available_functions], system_instruction=system_prompt),
+            )
+            for candidate in response.candidates:
+                messages.append(candidate.content)
+            
 
-    if response.function_calls:
-        for call in response.function_calls:
-            print("DEBUG cwd:", repr(hardcoded_working_directory))
-            print(f"Calling function: {call.name}({call.args})")
-            function_call_result = call_function(call)
-            if function_call_result.parts[0].function_response.response:
-                for arg in sys.argv:
-                    if arg in ("-v", "--verbose"):
-                        print(f"-> {function_call_result.parts[0].function_response.response}")
-            else:
-                raise Exception("Fatal Error: no result from called function!")
-    
-    for arg in sys.argv:
-        if arg in ("-v", "--verbose"):
-            print(f"User prompt: {user_prompt}")
-            print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-            print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+            if response.function_calls:
+                for call in response.function_calls:
+                    print(f"Calling function: {call.name}({call.args})")
+                    function_call_result = call_function(call)
+                    if function_call_result.parts[0].function_response.response:
+                        for arg in sys.argv:
+                            if arg in ("-v", "--verbose"):
+                                print(f"-> {function_call_result.parts[0].function_response.response}")
+                        
+                        messages.append(types.Content(role="user", parts=function_call_result.parts))
+                    else:
+                        raise Exception("Fatal Error: no result from called function!")
+        except Exception as e:
+            print(f"Error in generating content process: {e}")
+
+        print(f"Loop {loop}")
+        print(f"Length of messages: {len(messages)}")
+        print(f"Response contains function_calls: {bool(response.function_calls)}")
+        print(f"Response contains text: {bool(response.text)}")
+
+        if response.text and not response.function_calls:
+            print(response.text)
+            for arg in sys.argv:
+                if arg in ("-v", "--verbose"):
+                    print(f"User prompt: {user_prompt}")
+                    print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+                    print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+                    break
             break
 
 
